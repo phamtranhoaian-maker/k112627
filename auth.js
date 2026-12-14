@@ -7,6 +7,8 @@
 
   var KEY = "e11-progress", TK = "e11-token", TS = "e11-ts", WHO = "e11-who";
   var base = C.url.replace(/\/+$/, "");
+  var SITE = C.site || "";   /* nhãn web khi dùng chung 1 project Supabase cho nhiều lớp */
+  function withSite(o) { if (SITE) o.p_site = SITE; return o; }
   var ls = {
     get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
@@ -73,7 +75,7 @@
         if (!uname) { err.textContent = "Em nhập tên đăng nhập nhé."; usr.focus(); return; }
         if (!/^\d{6}$/.test(pin)) { err.textContent = "Mã PIN gồm đúng 6 chữ số."; inp.focus(); return; }
         btn.disabled = true; btn.textContent = "Đang kiểm tra…";
-        rpc("student_login", { p_username: uname, p_pin: pin }).then(function (r) {
+        rpc("student_login", withSite({ p_username: uname, p_pin: pin })).then(function (r) {
           if (!r || !r.ok) {
             err.textContent = r && r.error === "too_many"
               ? "Nhập sai quá nhiều lần. Em chờ 10 phút rồi thử lại nhé."
@@ -137,7 +139,7 @@
     var t = ls.get(TK); if (!t) return Promise.resolve();
     var ts = Number(ls.get(TS)) || Date.now();
     busy = true;
-    return rpc("student_save", { p_token: t, p_state: state, p_ts: ts }, keepalive).then(function (r) {
+    return rpc("student_save", withSite({ p_token: t, p_state: state, p_ts: ts }), keepalive).then(function (r) {
       busy = false;
       if (r && r.ok === false && !r.error) { logout("Mã PIN của em đã được đổi hoặc tài khoản bị khoá. Em đăng nhập lại nhé."); return; }
       pending = false;
@@ -168,7 +170,7 @@
   var token = ls.get(TK);
   if (!token) { showGate(); return; }
   showWho();
-  rpc("student_get", { p_token: token }).then(function (r) {
+  rpc("student_get", withSite({ p_token: token })).then(function (r) {
     if (!r || !r.ok) { logout("Phiên đăng nhập đã hết hạn, hoặc mã PIN đã được đổi/khoá. Em đăng nhập lại nhé."); return; }
     ls.set(WHO, JSON.stringify({ name: r.name, cls: r.class }));
     var localTs = Number(ls.get(TS)) || 0, serverTs = Number(r.ts) || 0;
