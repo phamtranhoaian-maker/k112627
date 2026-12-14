@@ -406,6 +406,8 @@ footer{background:var(--deep);color:#c9d2ff;padding:26px 0;font-size:14px}
 
 <footer><div class="wrap"><b style="color:#fff">Tài liệu bổ trợ dành cho Môn Tiếng Anh của cô Hoài An – Trường THPT chuyên Lê Quý Đôn</b><br>English 11 (Global Success)</div></footer>
 
+<script src="supabase-config.js"></script>
+<script src="auth.js"></script>
 <script>
 {
 /* Nội dung mỗi Unit nằm trong data/uX.json. Thêm Unit mới: thêm file và khai báo ở SOURCES. */
@@ -424,7 +426,7 @@ const LOADING={};
 const KEY="e11-progress";
 let S={xp:0,days:[],done:{},wrong:[],fixed:0,perfect:0};
 try{const v=JSON.parse(localStorage.getItem(KEY));if(v)S=Object.assign(S,v)}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(window.E11Sync)window.E11Sync(S)};
 const dkey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const today=()=>dkey(new Date());
 const $=id=>document.getElementById(id);
