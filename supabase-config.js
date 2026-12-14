@@ -4,6 +4,6 @@
    - anonKey: khoá "anon public" (hoặc "publishable"). KHÔNG dán khoá service_role / secret vào đây.
    Để trống cả hai thì website chạy như cũ, không cần mã PIN. */
 window.E11_SUPABASE = {
-  url: "",
+  url: "https://nejbzcbjuiuizxutcogr.supabase.co",
   anonKey: ""
 };
