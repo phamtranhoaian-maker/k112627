@@ -5,5 +5,5 @@
    Để trống cả hai thì website chạy như cũ, không cần mã PIN. */
 window.E11_SUPABASE = {
   url: "https://nejbzcbjuiuizxutcogr.supabase.co",
-  anonKey: ""
+  anonKey: "sb_publishable_WmwOANuHLvyhz0F_9Y_ZKA_DAPXfNUF"
 };
