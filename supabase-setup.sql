@@ -1,16 +1,25 @@
 -- =====================================================================
--- English 11 – Đăng nhập bằng mã PIN + trang Admin
--- Chạy TOÀN BỘ file này MỘT LẦN trong Supabase: SQL Editor → New query → Run
--- (Chạy lại lần nữa cũng không sao: không làm mất dữ liệu.)
+-- Đăng nhập tên + mã PIN + trang Admin – DÙNG CHUNG 1 project Supabase cho nhiều lớp
+-- Mỗi học sinh có nhãn "site": 'e11' = web lớp 11 (k112627), 'e10' = web lớp 10 (english10).
+-- Học sinh web nào chỉ đăng nhập được web đó; trang Admin mỗi web chỉ thấy học sinh của web đó.
+--
+-- Chạy TOÀN BỘ file này trong Supabase: SQL Editor → New query → Run
+-- Chạy lại nhiều lần cũng không sao: không mất dữ liệu. Học sinh đã có từ trước được giữ là lớp 11 ('e11').
 -- =====================================================================
 
 create extension if not exists pgcrypto with schema extensions;
 create extension if not exists unaccent with schema extensions;
 
--- Bỏ các hàm cũ đã đổi cách gọi (nếu cô đã chạy bản trước)
+-- Bỏ các hàm của bản trước (cách gọi cũ) để không bị trùng tên
 drop function if exists public.student_login(text);
-drop function if exists public.admin_update_student(uuid, text, text);
+drop function if exists public.student_login(text, text);
+drop function if exists public.student_get(text);
+drop function if exists public.student_save(text, jsonb, bigint);
 drop function if exists public.admin_overview();
+drop function if exists public.admin_add_students(jsonb);
+drop function if exists public.admin_update_student(uuid, text, text);
+drop function if exists public._unique_username(text, uuid);
+drop function if exists public._sid(text);
 
 -- ---------- Bảng ----------
 create table if not exists public.students (
@@ -21,8 +30,8 @@ create table if not exists public.students (
   active     boolean not null default true,
   created_at timestamptz not null default now()
 );
-
 alter table public.students add column if not exists username text;
+alter table public.students add column if not exists site text not null default 'e11';
 
 create table if not exists public.progress (
   student_id uuid primary key references public.students(id) on delete cascade,
@@ -76,10 +85,16 @@ language sql immutable set search_path = public, extensions as $$
   select encode(extensions.digest(t, 'sha256'), 'hex');
 $$;
 
-create or replace function public._sid(p_token text) returns uuid
+create or replace function public._site(p_site text) returns text
+language sql immutable as $$
+  select coalesce(nullif(lower(trim(p_site)), ''), 'e11');
+$$;
+
+-- Phiên đăng nhập còn hiệu lực VÀ đúng web
+create or replace function public._sid(p_token text, p_site text) returns uuid
 language sql stable security definer set search_path = public as $$
   select s.student_id from public.sessions s
-  join public.students st on st.id = s.student_id and st.active
+  join public.students st on st.id = s.student_id and st.active and st.site = public._site(p_site)
   where s.token_hash = public._hash(coalesce(p_token, ''));
 $$;
 
@@ -100,25 +115,28 @@ language sql stable set search_path = public, extensions as $$
   select left(regexp_replace(lower(extensions.unaccent(translate(coalesce(t, ''), 'đĐ', 'dD'))), '[^a-z0-9._]', '', 'g'), 30);
 $$;
 
-create or replace function public._unique_username(p_base text, p_except uuid default null) returns text
+-- Tên đăng nhập không trùng TRONG CÙNG MỘT WEB (lớp 10 và lớp 11 có thể trùng nhau)
+create or replace function public._unique_username(p_base text, p_except uuid, p_site text) returns text
 language plpgsql volatile set search_path = public as $$
 declare b text := coalesce(nullif(public._slug(p_base), ''), 'hocsinh'); v text := b; n integer := 1;
 begin
-  while exists (select 1 from public.students where username = v and id is distinct from p_except) loop
+  while exists (select 1 from public.students
+                 where site = public._site(p_site) and username = v and id is distinct from p_except) loop
     n := n + 1; v := b || n;
   end loop;
   return v;
 end $$;
 
--- Học sinh đã có từ bản trước: tự tạo tên đăng nhập từ họ tên
+-- Học sinh chưa có tên đăng nhập: tự tạo từ họ tên
 do $$
 declare r record;
 begin
-  for r in select id, name from public.students where username is null or username = '' order by created_at loop
-    update public.students set username = public._unique_username(r.name, r.id) where id = r.id;
+  for r in select id, name, site from public.students where username is null or username = '' order by created_at loop
+    update public.students set username = public._unique_username(r.name, r.id, r.site) where id = r.id;
   end loop;
 end $$;
-create unique index if not exists students_username_key on public.students (username);
+drop index if exists public.students_username_key;
+create unique index if not exists students_site_username_key on public.students (site, username);
 
 create or replace function public._client_ip() returns text
 language sql stable as $$
@@ -128,21 +146,21 @@ language sql stable as $$
     '?');
 $$;
 
--- ---------- Hàm cho HỌC SINH ----------
-create or replace function public.student_login(p_username text, p_pin text) returns json
+-- ---------- Hàm cho HỌC SINH (p_site: 'e10' hoặc 'e11'; bỏ trống = 'e11') ----------
+create or replace function public.student_login(p_username text, p_pin text, p_site text default 'e11') returns json
 language plpgsql volatile security definer set search_path = public, extensions as $$
-declare v_ip text := public._client_ip(); v_user text := public._slug(p_username);
+declare v_ip text := public._client_ip(); v_site text := public._site(p_site); v_user text := public._slug(p_username);
         s public.students; p public.progress; tok text;
 begin
   delete from public.login_fails where at < now() - interval '1 day';
   if (select count(*) from public.login_fails where ip = v_ip and at > now() - interval '10 minutes') >= 30
-     or (select count(*) from public.login_fails where username = v_user and at > now() - interval '10 minutes') >= 10 then
+     or (select count(*) from public.login_fails where username = v_site || ':' || v_user and at > now() - interval '10 minutes') >= 10 then
     return json_build_object('ok', false, 'error', 'too_many');
   end if;
   select * into s from public.students
-   where username = v_user and pin = trim(coalesce(p_pin, '')) and active;
+   where site = v_site and username = v_user and pin = trim(coalesce(p_pin, '')) and active;
   if not found then
-    insert into public.login_fails(ip, username) values (v_ip, v_user);
+    insert into public.login_fails(ip, username) values (v_ip, v_site || ':' || v_user);
     return json_build_object('ok', false, 'error', 'wrong');
   end if;
   tok := encode(extensions.gen_random_bytes(24), 'hex');
@@ -152,9 +170,9 @@ begin
                            'state', p.state, 'ts', coalesce(p.client_ts, 0));
 end $$;
 
-create or replace function public.student_get(p_token text) returns json
+create or replace function public.student_get(p_token text, p_site text default 'e11') returns json
 language plpgsql stable security definer set search_path = public as $$
-declare sid uuid := public._sid(p_token); s public.students; p public.progress;
+declare sid uuid := public._sid(p_token, p_site); s public.students; p public.progress;
 begin
   if sid is null then return json_build_object('ok', false); end if;
   select * into s from public.students where id = sid;
@@ -163,9 +181,9 @@ begin
                            'state', p.state, 'ts', coalesce(p.client_ts, 0));
 end $$;
 
-create or replace function public.student_save(p_token text, p_state jsonb, p_ts bigint) returns json
+create or replace function public.student_save(p_token text, p_state jsonb, p_ts bigint, p_site text default 'e11') returns json
 language plpgsql volatile security definer set search_path = public as $$
-declare sid uuid := public._sid(p_token);
+declare sid uuid := public._sid(p_token, p_site);
 begin
   if sid is null then return json_build_object('ok', false); end if;
   if octet_length(p_state::text) > 300000 then return json_build_object('ok', false, 'error', 'too_big'); end if;
@@ -182,8 +200,8 @@ language sql volatile security definer set search_path = public as $$
   delete from public.sessions where token_hash = public._hash(coalesce(p_token, ''));
 $$;
 
--- ---------- Hàm cho ADMIN (chỉ tài khoản có trong bảng admins) ----------
-create or replace function public.admin_overview()
+-- ---------- Hàm cho ADMIN (chỉ tài khoản có trong bảng admins; một admin dùng cho mọi web) ----------
+create or replace function public.admin_overview(p_site text default 'e11')
 returns table (id uuid, name text, class text, username text, pin text, active boolean, created_at timestamptz,
                xp integer, state jsonb, updated_at timestamptz)
 language plpgsql stable security definer set search_path = public as $$
@@ -192,20 +210,21 @@ begin
   return query
     select s.id, s.name, s.class, s.username, s.pin, s.active, s.created_at, coalesce(p.xp, 0), p.state, p.updated_at
     from public.students s left join public.progress p on p.student_id = s.id
+    where s.site = public._site(p_site)
     order by s.class, s.name;
 end $$;
 
-create or replace function public.admin_add_students(p_rows jsonb) returns integer
+create or replace function public.admin_add_students(p_rows jsonb, p_site text default 'e11') returns integer
 language plpgsql volatile security definer set search_path = public as $$
-declare r jsonb; n integer := 0;
+declare r jsonb; n integer := 0; v_site text := public._site(p_site);
 begin
   if not public.is_admin() then raise exception 'not_admin'; end if;
   for r in select * from jsonb_array_elements(p_rows) loop
     if length(trim(coalesce(r ->> 'name', ''))) > 0 then
-      insert into public.students(name, class, username, pin)
+      insert into public.students(name, class, username, pin, site)
       values (left(trim(r ->> 'name'), 80), left(trim(coalesce(r ->> 'class', '')), 20),
-              public._unique_username(coalesce(nullif(trim(r ->> 'username'), ''), r ->> 'name')),
-              public._new_pin());
+              public._unique_username(coalesce(nullif(trim(r ->> 'username'), ''), r ->> 'name'), null, v_site),
+              public._new_pin(), v_site);
       n := n + 1;
     end if;
   end loop;
@@ -214,10 +233,11 @@ end $$;
 
 create or replace function public.admin_update_student(p_id uuid, p_name text, p_class text, p_username text) returns text
 language plpgsql volatile security definer set search_path = public as $$
-declare v text;
+declare v text; v_site text;
 begin
   if not public.is_admin() then raise exception 'not_admin'; end if;
-  v := public._unique_username(coalesce(nullif(trim(p_username), ''), p_name), p_id);
+  select site into v_site from public.students where id = p_id;
+  v := public._unique_username(coalesce(nullif(trim(p_username), ''), p_name), p_id, v_site);
   update public.students
      set name = left(trim(p_name), 80), class = left(trim(coalesce(p_class, '')), 20), username = v
    where id = p_id;
@@ -258,27 +278,26 @@ begin
 end $$;
 
 -- ---------- Quyền gọi hàm ----------
-revoke execute on function public.is_admin(), public._hash(text), public._sid(text), public._new_pin(), public._client_ip(), public._slug(text), public._unique_username(text, uuid),
-  public.student_login(text, text), public.student_get(text), public.student_save(text, jsonb, bigint), public.student_logout(text),
-  public.admin_overview(), public.admin_add_students(jsonb), public.admin_update_student(uuid, text, text, text),
+revoke execute on function public.is_admin(), public._hash(text), public._site(text), public._sid(text, text), public._new_pin(),
+  public._client_ip(), public._slug(text), public._unique_username(text, uuid, text),
+  public.student_login(text, text, text), public.student_get(text, text), public.student_save(text, jsonb, bigint, text),
+  public.student_logout(text),
+  public.admin_overview(text), public.admin_add_students(jsonb, text), public.admin_update_student(uuid, text, text, text),
   public.admin_reset_pin(uuid), public.admin_set_active(uuid, boolean), public.admin_delete_student(uuid),
   public.admin_reset_progress(uuid)
   from public, anon, authenticated;
-grant execute on function public.student_login(text, text), public.student_get(text),
-                          public.student_save(text, jsonb, bigint), public.student_logout(text)
+grant execute on function public.student_login(text, text, text), public.student_get(text, text),
+                          public.student_save(text, jsonb, bigint, text), public.student_logout(text)
   to anon, authenticated;
-grant execute on function public.is_admin(), public.admin_overview(), public.admin_add_students(jsonb),
+grant execute on function public.is_admin(), public.admin_overview(text), public.admin_add_students(jsonb, text),
                           public.admin_update_student(uuid, text, text, text), public.admin_reset_pin(uuid),
                           public.admin_set_active(uuid, boolean), public.admin_delete_student(uuid),
                           public.admin_reset_progress(uuid)
   to authenticated;
 
 -- =====================================================================
--- SAU KHI CHẠY XONG: cấp quyền admin cho tài khoản của cô
--- 1) Authentication → Users → Add user → Create new user
---    (nhập email + mật khẩu, tích "Auto Confirm User")
--- 2) Sửa email bên dưới rồi chạy riêng dòng này:
---
+-- Tài khoản admin: dùng chung cho mọi web. Nếu đã làm cho lớp 11 thì KHÔNG cần làm lại.
+-- (Chưa có: Authentication → Users → Add user, rồi chạy:)
 -- insert into public.admins(user_id, email)
 --   select id, email from auth.users where email = 'EMAIL_CUA_CO@gmail.com'
 --   on conflict do nothing;

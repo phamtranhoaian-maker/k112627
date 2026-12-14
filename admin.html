@@ -129,6 +129,7 @@ const show=(id,on)=>$(id).classList.toggle("hidden",!on);
 const C=window.E11_SUPABASE||{};
 if(!C.url||!C.anonKey||!window.supabase){show("cfgMissing",true);return}
 const sb=window.supabase.createClient(C.url,C.anonKey);
+const SITE=C.site||"";const withSite=o=>(SITE&&(o.p_site=SITE),o);
 
 const SK=[["vocab","Vocabulary"],["grammar","Grammar"],["reading","Reading"],["listening","Listening"],["writing","Writing"],["practice","Practice"],["test","Test"]];
 const UNITS=[1,2,3,4,5];
@@ -210,7 +211,7 @@ function renderDetail(tr,r){
 function renderAll(){renderClasses();renderStudents();renderProgress()}
 
 async function load(){
-  const {data,error}=await sb.rpc("admin_overview");
+  const {data,error}=await sb.rpc("admin_overview",withSite({}));
   if(error){toast("Lỗi tải dữ liệu: "+error.message);return}
   ROWS=data||[];renderAll();
 }
@@ -236,7 +237,7 @@ $("addBtn").addEventListener("click",async()=>{
     const p=l.split(/\t|,|;/).map(x=>x.trim());return {name:p[0],class:p[1]||def,username:p[2]||""}}).filter(r=>r.name);
   if(!rows.length){$("addMsg").textContent="Chưa có tên học sinh nào.";return}
   $("addBtn").disabled=true;
-  const n=await call("admin_add_students",{p_rows:rows});
+  const n=await call("admin_add_students",withSite({p_rows:rows}));
   $("addBtn").disabled=false;
   if(n!=null){$("addText").value="";$("addMsg").textContent="Đã tạo "+n+" mã PIN.";toast("Đã thêm "+n+" học sinh")}
 });
