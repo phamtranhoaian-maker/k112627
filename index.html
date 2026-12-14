@@ -161,11 +161,21 @@ audio{width:100%;margin:6px 0 12px}
 .sbar .limebtn{color:#0c1440}
 .passage{background:var(--soft);border-radius:18px;padding:16px 18px;margin:8px 0 4px}
 .passage p{margin:0 0 10px}
-.ddw{white-space:nowrap}.ddn{font-weight:800;color:var(--blue);margin-right:3px}
-.dd{font:inherit;font-weight:700;font-size:15px;color:var(--ink);background:var(--card);border:2px solid var(--blue);border-radius:10px;padding:3px 6px;min-height:36px;max-width:min(100%,260px);vertical-align:baseline;cursor:pointer}
+.ddw{white-space:nowrap}
+.ddn{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border-radius:999px;background:var(--blue);color:#fff;font-size:12px;font-weight:800;margin-right:4px;vertical-align:2px}
+.dd{-webkit-appearance:none;appearance:none;font:inherit;font-weight:700;font-size:15px;color:var(--blue);min-width:7.5em;max-width:min(100%,260px);min-height:34px;padding:3px 28px 3px 10px;border:0;border-bottom:2px dashed var(--blue);border-radius:10px 10px 4px 4px;cursor:pointer;vertical-align:baseline;transition:background-color .15s,border-color .15s;
+  background:color-mix(in srgb,var(--blue) 7%,transparent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%231f3fe6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 10px center}
+.dd:hover{background-color:color-mix(in srgb,var(--blue) 13%,transparent)}
+.dd.has{border-bottom-style:solid;background-color:color-mix(in srgb,var(--blue) 14%,transparent)}
+.dd option{color:#0c1440;background:#fff;font-weight:600}
 .dd:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
-.dd.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--card))}
-.dd.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--card))}
+.dd:disabled{cursor:default;opacity:1;background-image:none;padding-right:10px}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .dd{color:#b9c6ff;border-bottom-color:#8fa3ff;background-color:color-mix(in srgb,#8fa3ff 14%,transparent);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23b9c6ff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}:root:not([data-theme=light]) .dd.has{background-color:color-mix(in srgb,#8fa3ff 24%,transparent)}}
+:root[data-theme=dark] .dd{color:#b9c6ff;border-bottom-color:#8fa3ff;background-color:color-mix(in srgb,#8fa3ff 14%,transparent);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23b9c6ff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}:root[data-theme=dark] .dd.has{background-color:color-mix(in srgb,#8fa3ff 24%,transparent)}
+
+:root:root .dd:disabled{background-image:none}
+:root:root .dd.ok{color:var(--ok);border-bottom:2px solid var(--ok);background-color:color-mix(in srgb,var(--ok) 14%,transparent)}
+:root:root .dd.no{color:var(--bad);border-bottom:2px solid var(--bad);background-color:color-mix(in srgb,var(--bad) 14%,transparent);text-decoration:line-through}
 .ddfix{color:var(--ok);font-weight:800;margin-left:4px;white-space:normal}
 .q.linked{display:none}#quiz.done .q.linked{display:block}
 .ddnote{font-size:14px;color:var(--mute);margin:6px 0 0}.passage .instr{font-weight:700;color:var(--mute);font-size:15px}
@@ -530,7 +540,7 @@ function clozeDD(st){
     if(!pas||!m||!Array.isArray(q.options)||q.options.some(o=>String(o).replace(/<[^>]*>/g,"").length>DDMAX))return;
     const re=new RegExp("\\("+m[1]+"\\)\\s*_{2,}");
     if(!re.test(pas.innerHTML))return;
-    const sel=`<span class="ddw"><span class="ddn">(${m[1]})</span><select class="dd" data-i="${i}" aria-label="Chỗ trống ${m[1]}"><option value="">— chọn —</option>${q.options.map((o,j)=>`<option value="${j}">${L[j]}. ${String(o).replace(/<[^>]*>/g,"")}</option>`).join("")}</select></span>`;
+    const sel=`<span class="ddw"><span class="ddn" aria-hidden="true">${m[1]}</span><select class="dd" data-i="${i}" aria-label="Chỗ trống ${m[1]}"><option value="" hidden></option>${q.options.map((o,j)=>`<option value="${j}">${L[j]}. ${String(o).replace(/<[^>]*>/g,"")}</option>`).join("")}</select></span>`;
     pas.innerHTML=pas.innerHTML.replace(re,sel);
     const card=document.querySelector(`#quiz .q[data-i="${i}"]`);if(card)card.classList.add("linked");made++;
   });
@@ -923,6 +933,7 @@ document.addEventListener("click",e=>{
 document.addEventListener("change",e=>{
   const d=e.target.closest&&e.target.closest("select.dd");if(!d)return;
   const card=document.querySelector(`#quiz .q[data-i="${d.dataset.i}"]`);if(!card)return;
+  d.classList.toggle("has",d.value!=="");
   card.querySelectorAll(".opt").forEach(b=>b.classList.toggle("sel",d.value!==""&&b.dataset.j===d.value));countDone();
 });
 document.addEventListener("input",e=>{
