@@ -29,7 +29,10 @@
     "#e11gate h1{margin:0;font-weight:900;font-size:40px;line-height:1;letter-spacing:-1px}" +
     "#e11gate h1 span{display:inline-block;background:#c6f432;padding:0 10px;border-radius:12px;margin-left:6px}" +
     "#e11gate p{margin:12px 0 20px;color:#4a5585;font-size:15px}" +
-    "#e11gate input{width:100%;font:900 34px/1 'Be Vietnam Pro',monospace;letter-spacing:12px;text-align:center;padding:14px 10px 14px 22px;border:3px solid #dfe4f7;border-radius:18px;color:#0c1440;background:#f4f6fd;outline:none}" +
+    "#e11gate label{display:block;text-align:left;font-weight:800;font-size:14px;margin:12px 0 6px}" +
+    "#e11gate input{width:100%;font:700 18px 'Be Vietnam Pro',sans-serif;padding:12px 16px;border:3px solid #dfe4f7;border-radius:16px;color:#0c1440;background:#f4f6fd;outline:none}" +
+    "#e11gate input.pin{font:900 26px/1 'Be Vietnam Pro',monospace;letter-spacing:10px;text-align:center}" +
+    "#e11gate .hint{margin:10px 0 0;font-size:13px}" +
     "#e11gate input:focus{border-color:#1f3fe6}" +
     "#e11gate button{margin-top:16px;width:100%;min-height:52px;border:0;border-radius:999px;background:#c6f432;color:#0c1440;font:800 18px 'Be Vietnam Pro',sans-serif;cursor:pointer}" +
     "#e11gate button:disabled{opacity:.6;cursor:wait}" +
@@ -49,29 +52,35 @@
     g.id = "e11gate"; g.setAttribute("role", "dialog"); g.setAttribute("aria-modal", "true"); g.setAttribute("aria-labelledby", "e11gt");
     g.innerHTML =
       '<form class="card" novalidate><h1 id="e11gt">ENGLISH<span>11</span></h1>' +
-      '<p>Nhập <b>mã PIN 6 số</b> cô An đã gửi để vào học và lưu điểm.</p>' +
-      '<label for="e11pin" style="position:absolute;left:-9999px">Mã PIN</label>' +
-      '<input id="e11pin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="••••••">' +
+      '<p>Nhập <b>tên đăng nhập</b> và <b>mã PIN</b> cô An cấp cho em.</p>' +
+      '<label for="e11user">Tên đăng nhập</label>' +
+      '<input id="e11user" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="VD: nguyenvanan">' +
+      '<label for="e11pin">Mã PIN</label>' +
+      '<input id="e11pin" class="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" placeholder="••••••">' +
+      '<p class="hint">Quên mã PIN? Em nhắn cô An để được cấp mã mới.</p>' +
       '<button type="submit">Vào học</button><div class="err" role="alert"></div></form>';
     var mount = function () {
       document.body.appendChild(g);
       document.documentElement.style.overflow = "hidden";
-      var inp = g.querySelector("input"), btn = g.querySelector("button"), err = g.querySelector(".err");
+      var usr = g.querySelector("#e11user"), inp = g.querySelector("#e11pin"), btn = g.querySelector("button"), err = g.querySelector(".err");
       if (msg) err.textContent = msg;
       inp.addEventListener("input", function () { inp.value = inp.value.replace(/\D/g, "").slice(0, 6); err.textContent = ""; });
+      usr.addEventListener("input", function () { err.textContent = ""; });
+      try { var lastU = localStorage.getItem("e11-lastuser"); if (lastU) usr.value = lastU; } catch (x) {}
       g.querySelector("form").addEventListener("submit", function (e) {
         e.preventDefault();
-        var pin = inp.value.trim();
-        if (!/^\d{6}$/.test(pin)) { err.textContent = "Mã PIN gồm đúng 6 chữ số."; return; }
+        var pin = inp.value.trim(), uname = usr.value.trim();
+        if (!uname) { err.textContent = "Em nhập tên đăng nhập nhé."; usr.focus(); return; }
+        if (!/^\d{6}$/.test(pin)) { err.textContent = "Mã PIN gồm đúng 6 chữ số."; inp.focus(); return; }
         btn.disabled = true; btn.textContent = "Đang kiểm tra…";
-        rpc("student_login", { p_pin: pin }).then(function (r) {
+        rpc("student_login", { p_username: uname, p_pin: pin }).then(function (r) {
           if (!r || !r.ok) {
             err.textContent = r && r.error === "too_many"
               ? "Nhập sai quá nhiều lần. Em chờ 10 phút rồi thử lại nhé."
-              : "Mã PIN không đúng hoặc đã bị khoá. Em kiểm tra lại nhé.";
+              : "Tên đăng nhập hoặc mã PIN không đúng (hoặc tài khoản đã bị khoá).";
             btn.disabled = false; btn.textContent = "Vào học"; inp.select(); return;
           }
-          ls.set(TK, r.token);
+          ls.set(TK, r.token); ls.set("e11-lastuser", r.username || uname);
           ls.set(WHO, JSON.stringify({ name: r.name, cls: r.class }));
           var st = r.state;
           if (st && typeof st === "object" && Object.keys(st).length) {
@@ -89,7 +98,7 @@
           btn.disabled = false; btn.textContent = "Vào học";
         });
       });
-      setTimeout(function () { inp.focus(); }, 50);
+      setTimeout(function () { (usr.value ? inp : usr).focus(); }, 50);
     };
     if (document.body) mount(); else document.addEventListener("DOMContentLoaded", mount);
   }
@@ -100,7 +109,7 @@
     var t = ls.get(TK);
     ls.del(TK); ls.del(WHO); ls.del(KEY); ls.del(TS);
     if (t) rpc("student_logout", { p_token: t }, true).catch(function () {});
-    if (msg) showGate(msg); else reload();
+    if (msg) showGate(msg); else { ls.del("e11-lastuser"); reload(); }
   }
 
   function showWho() {
@@ -130,7 +139,7 @@
     busy = true;
     return rpc("student_save", { p_token: t, p_state: state, p_ts: ts }, keepalive).then(function (r) {
       busy = false;
-      if (r && r.ok === false && !r.error) { logout("Mã PIN của em đã được đổi hoặc bị khoá. Em nhập lại mã mới nhé."); return; }
+      if (r && r.ok === false && !r.error) { logout("Mã PIN của em đã được đổi hoặc tài khoản bị khoá. Em đăng nhập lại nhé."); return; }
       pending = false;
     }, function () { busy = false; pending = true; });
   }
@@ -160,7 +169,7 @@
   if (!token) { showGate(); return; }
   showWho();
   rpc("student_get", { p_token: token }).then(function (r) {
-    if (!r || !r.ok) { logout("Phiên đăng nhập đã hết hạn, hoặc mã PIN đã được đổi/khoá. Em nhập lại mã PIN nhé."); return; }
+    if (!r || !r.ok) { logout("Phiên đăng nhập đã hết hạn, hoặc mã PIN đã được đổi/khoá. Em đăng nhập lại nhé."); return; }
     ls.set(WHO, JSON.stringify({ name: r.name, cls: r.class }));
     var localTs = Number(ls.get(TS)) || 0, serverTs = Number(r.ts) || 0;
     if (r.state && serverTs > localTs) {

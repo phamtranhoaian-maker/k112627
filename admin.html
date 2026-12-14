@@ -34,7 +34,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
 th{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--mute);background:var(--soft);position:sticky;top:0}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
-.pin{font:800 17px/1 ui-monospace,monospace;letter-spacing:3px}
+.pin{font:800 17px/1 ui-monospace,monospace;letter-spacing:3px}.user{font:700 15px ui-monospace,monospace;color:var(--blue)}
 .tag{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800}
 .tag.on{background:#dcfce7;color:#166534}.tag.off{background:#fee2e2;color:#991b1b}
 .acts{display:flex;gap:6px;flex-wrap:wrap}
@@ -52,7 +52,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 #toast.show{opacity:1}
 .hidden{display:none!important}
 @media print{body *{visibility:hidden}#printArea,#printArea *{visibility:visible}#printArea{position:absolute;inset:0;display:grid!important;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px}
-.pcard{border:2px dashed #888;border-radius:10px;padding:12px;text-align:center;break-inside:avoid}.pcard .pin{font-size:26px;display:block;margin:6px 0}}
+.pcard{border:2px dashed #888;border-radius:10px;padding:12px;text-align:center;break-inside:avoid}.pcard .pin{font-size:22px}}
 #printArea{display:none}
 </style>
 </head>
@@ -81,7 +81,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
     <div class="card">
       <div class="bar">
         <select id="fClass" aria-label="Lọc theo lớp"><option value="">Tất cả lớp</option></select>
-        <input id="fText" type="search" placeholder="Tìm tên…" aria-label="Tìm tên">
+        <input id="fText" type="search" placeholder="Tìm tên hoặc tên đăng nhập…" aria-label="Tìm tên">
         <span style="flex:1"></span>
         <button class="btn" id="reloadBtn">↻ Tải lại</button>
         <button class="btn lime" id="xlsPins">⬇ Excel danh sách PIN</button>
@@ -92,7 +92,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
         <details id="addBox" style="margin-bottom:16px">
           <summary class="btn pri" style="list-style:none;display:inline-flex">＋ Thêm học sinh</summary>
           <div style="margin-top:12px">
-            <p class="muted" style="margin:0 0 8px">Mỗi dòng một học sinh: <b>Họ tên, Lớp</b> (có thể dán thẳng 2 cột từ Excel). Nếu bỏ trống lớp sẽ dùng lớp mặc định. Mã PIN 6 số được tạo tự động, không trùng nhau.</p>
+            <p class="muted" style="margin:0 0 8px">Mỗi dòng một học sinh: <b>Họ tên, Lớp</b> (có thể dán thẳng 2 cột từ Excel). Bỏ trống lớp thì dùng lớp mặc định.<br><b>Tên đăng nhập</b> tự tạo từ họ tên (VD: Nguyễn Văn An → <b>nguyenvanan</b>; trùng tên sẽ thành nguyenvanan2). Muốn tự đặt thì ghi thêm cột thứ 3: <b>Nguyễn Văn An, 11A2, an.nguyen</b>. Mã PIN 6 số tạo tự động.</p>
             <div class="bar"><label>Lớp mặc định <input id="defClass" placeholder="VD: 11A2" style="width:120px"></label></div>
             <textarea id="addText" placeholder="Nguyễn Văn An, 11A2&#10;Trần Thị Bình, 11A2"></textarea>
             <div class="bar" style="margin-top:10px"><button class="btn pri" id="addBtn">Tạo mã PIN</button><span id="addMsg" class="muted"></span></div>
@@ -100,7 +100,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
         </details>
         <div class="bar"><button class="btn" id="printBtn">🖨 In phiếu mã PIN</button><span class="muted" id="stuCount"></span></div>
         <div class="scroll"><table>
-          <thead><tr><th>Lớp</th><th>Họ tên</th><th>Mã PIN</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+          <thead><tr><th>Lớp</th><th>Họ tên</th><th>Tên đăng nhập</th><th>Mã PIN</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
           <tbody id="stuBody"></tbody></table></div>
       </div>
 
@@ -158,7 +158,7 @@ const fmtDate=d=>d?d.toLocaleString("vi-VN",{day:"2-digit",month:"2-digit",year:
 
 function filtered(){
   const c=$("fClass").value,t=$("fText").value.trim().toLowerCase();
-  return ROWS.filter(r=>(!c||r.class===c)&&(!t||r.name.toLowerCase().includes(t)));
+  return ROWS.filter(r=>(!c||r.class===c)&&(!t||r.name.toLowerCase().includes(t)||String(r.username).includes(t)));
 }
 
 function renderClasses(){
@@ -170,14 +170,14 @@ function renderStudents(){
   const rows=filtered();
   $("stuCount").textContent=rows.length+" học sinh";
   $("stuBody").innerHTML=rows.length?rows.map(r=>`<tr data-id="${r.id}">
-    <td>${esc(r.class)}</td><td><b>${esc(r.name)}</b></td><td class="pin">${esc(r.pin)}</td>
+    <td>${esc(r.class)}</td><td><b>${esc(r.name)}</b></td><td class="user">${esc(r.username)}</td><td class="pin">${esc(r.pin)}</td>
     <td><span class="tag ${r.active?"on":"off"}">${r.active?"Đang dùng":"Đã khoá"}</span></td>
     <td><div class="acts">
       <button class="btn sm" data-a="pin">Đổi PIN</button>
       <button class="btn sm" data-a="lock">${r.active?"Khoá":"Mở khoá"}</button>
       <button class="btn sm" data-a="edit">Sửa</button>
       <button class="btn sm red" data-a="del">Xoá</button></div></td></tr>`).join("")
-    :`<tr><td colspan="5" class="muted" style="text-align:center;padding:24px">Chưa có học sinh. Bấm “＋ Thêm học sinh”.</td></tr>`;
+    :`<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">Chưa có học sinh. Bấm “＋ Thêm học sinh”.</td></tr>`;
 }
 
 function renderProgress(){
@@ -233,7 +233,7 @@ $("reloadBtn").addEventListener("click",()=>load().then(()=>toast("Đã tải l�
 $("addBtn").addEventListener("click",async()=>{
   const def=$("defClass").value.trim();
   const rows=$("addText").value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{
-    const p=l.split(/\t|,|;/).map(x=>x.trim());return {name:p[0],class:p[1]||def}}).filter(r=>r.name);
+    const p=l.split(/\t|,|;/).map(x=>x.trim());return {name:p[0],class:p[1]||def,username:p[2]||""}}).filter(r=>r.name);
   if(!rows.length){$("addMsg").textContent="Chưa có tên học sinh nào.";return}
   $("addBtn").disabled=true;
   const n=await call("admin_add_students",{p_rows:rows});
@@ -245,10 +245,12 @@ $("stuBody").addEventListener("click",async e=>{
   const b=e.target.closest("button[data-a]");if(!b)return;
   const r=ROWS.find(x=>x.id===b.closest("tr").dataset.id);if(!r)return;
   if(b.dataset.a==="pin"){if(confirm(`Đổi mã PIN của ${r.name}? Mã cũ sẽ không dùng được nữa (điểm vẫn giữ nguyên).`)){
-    const p=await call("admin_reset_pin",{p_id:r.id});if(p)toast("Mã PIN mới: "+p)}}
+    const p=await call("admin_reset_pin",{p_id:r.id});if(p)toast(r.username+" – mã PIN mới: "+p)}}
   else if(b.dataset.a==="lock"){await call("admin_set_active",{p_id:r.id,p_active:!r.active},r.active?"Đã khoá "+r.name:"Đã mở khoá "+r.name)}
   else if(b.dataset.a==="edit"){const n=prompt("Họ tên:",r.name);if(n==null||!n.trim())return;const c=prompt("Lớp:",r.class);if(c==null)return;
-    await call("admin_update_student",{p_id:r.id,p_name:n,p_class:c},"Đã lưu")}
+    const u=prompt("Tên đăng nhập (chữ không dấu, số, dấu chấm):",r.username);if(u==null)return;
+    const v=await call("admin_update_student",{p_id:r.id,p_name:n,p_class:c,p_username:u});
+    if(v)toast(v===String(u).toLowerCase().replace(/[^a-z0-9._]/g,"")?"Đã lưu":"Đã lưu. Tên đăng nhập: "+v)}
   else if(b.dataset.a==="del"){if(confirm(`Xoá hẳn ${r.name} và toàn bộ điểm của em này? Không thể hoàn tác.`))
     await call("admin_delete_student",{p_id:r.id},"Đã xoá "+r.name)}
 });
@@ -264,7 +266,7 @@ $("proBody").addEventListener("click",async e=>{
 $("printBtn").addEventListener("click",()=>{
   const rows=filtered().filter(r=>r.active);if(!rows.length){toast("Không có học sinh để in");return}
   $("printArea").innerHTML=rows.map(r=>`<div class="pcard"><div>English 11 – ${esc(location.host)}</div>
-    <b>${esc(r.name)}</b> ${r.class?"("+esc(r.class)+")":""}<span class="pin">${esc(r.pin)}</span><small>Mã PIN đăng nhập – không cho bạn khác mượn</small></div>`).join("");
+    <b>${esc(r.name)}</b> ${r.class?"("+esc(r.class)+")":""}<div style="margin-top:6px">Tên đăng nhập: <b>${esc(r.username)}</b></div><div>Mã PIN: <span class="pin">${esc(r.pin)}</span></div><small>Không cho bạn khác mượn tài khoản</small></div>`).join("");
   window.print();
 });
 
@@ -277,7 +279,7 @@ function xls(name,sheet,rows){
 const stamp=()=>new Date().toISOString().slice(0,10);
 $("xlsPins").addEventListener("click",()=>{
   const rows=filtered();if(!rows.length){toast("Không có dữ liệu");return}
-  xls(`ma-PIN-${$("fClass").value||"tat-ca"}-${stamp()}.xlsx`,"Mã PIN",rows.map((r,i)=>({"STT":i+1,"Lớp":r.class,"Họ tên":r.name,"Mã PIN":r.pin,"Trạng thái":r.active?"Đang dùng":"Đã khoá"})));
+  xls(`ma-PIN-${$("fClass").value||"tat-ca"}-${stamp()}.xlsx`,"Mã PIN",rows.map((r,i)=>({"STT":i+1,"Lớp":r.class,"Họ tên":r.name,"Tên đăng nhập":r.username,"Mã PIN":r.pin,"Trạng thái":r.active?"Đang dùng":"Đã khoá"})));
 });
 $("xlsScores").addEventListener("click",()=>{
   const rows=filtered();if(!rows.length){toast("Không có dữ liệu");return}
