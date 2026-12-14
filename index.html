@@ -160,7 +160,15 @@ audio{width:100%;margin:6px 0 12px}
 .sbar .pill{color:#fff}
 .sbar .limebtn{color:#0c1440}
 .passage{background:var(--soft);border-radius:18px;padding:16px 18px;margin:8px 0 4px}
-.passage p{margin:0 0 10px}.passage .instr{font-weight:700;color:var(--mute);font-size:15px}
+.passage p{margin:0 0 10px}
+.ddw{white-space:nowrap}.ddn{font-weight:800;color:var(--blue);margin-right:3px}
+.dd{font:inherit;font-weight:700;font-size:15px;color:var(--ink);background:var(--card);border:2px solid var(--blue);border-radius:10px;padding:3px 6px;min-height:36px;max-width:min(100%,260px);vertical-align:baseline;cursor:pointer}
+.dd:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.dd.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--card))}
+.dd.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--card))}
+.ddfix{color:var(--ok);font-weight:800;margin-left:4px;white-space:normal}
+.q.linked{display:none}#quiz.done .q.linked{display:block}
+.ddnote{font-size:14px;color:var(--mute);margin:6px 0 0}.passage .instr{font-weight:700;color:var(--mute);font-size:15px}
 .after{margin-top:12px;display:none}.done .after{display:block}
 .tr{border-top:1px solid var(--soft);padding:10px 0}.tr p{margin:0 0 4px}
 .h3{font-size:20px;margin:6px 0 10px}
@@ -504,11 +512,35 @@ function renderSkill(){
   if(st.structs)h+=`<div class="box"><div class="vgrid">${st.structs.map((x,i)=>`<div class="stc"><b>${i+1}. ${esc(x.s)}</b><div>${esc(x.m)}</div><i>${esc(x.ex)}</i></div>`).join("")}</div></div>`;
   if(isQuiz(st)){
     const nq=st.items.filter(q=>q.type!=="text").length;
-    h+=`<div id="resbox"></div><div class="box" id="quiz">${st.items.map((q,i)=>q.type==="text"?`<div class="passage">${q.html}${q.after?`<div class="after">${q.after}</div>`:""}</div>`:qHTML(q,i)).join("")}${st.after?`<div class="after">${st.after}</div>`:""}</div>
+    h+=`<div id="resbox"></div><div class="box" id="quiz">${st.items.map((q,i)=>q.type==="text"?`<div class="passage" data-ti="${i}">${q.html}${q.after?`<div class="after">${q.after}</div>`:""}</div>`:qHTML(q,i)).join("")}${st.after?`<div class="after">${st.after}</div>`:""}</div>
     <div class="sbar"><span class="grow"><b id="cnt">0</b>/${nq} câu đã làm · <span id="clock">00:00</span></span><button class="pill" id="redo">Làm lại</button><button class="pill limebtn" id="submit">Nộp bài</button></div>`;
     t0=Date.now();timer=setInterval(()=>{const e=Math.floor((Date.now()-t0)/1000);const c=$("clock");if(c)c.textContent=String(Math.floor(e/60)).padStart(2,"0")+":"+String(e%60).padStart(2,"0")},1000);
   }
   $("pbody").innerHTML=h;
+  if(isQuiz(st))clozeDD(st);
+}
+/* Điền từ trong đoạn văn: chỗ trống "(n) ____" có câu "Chỗ trống (n)" với phương án ngắn
+   → hiện ô chọn (drop-down) ngay trong đoạn văn. Phương án dài (điền cả câu) giữ dạng A/B/C/D. */
+const DDMAX=60;
+function clozeDD(st){
+  let pas=null,made=0;
+  st.items.forEach((q,i)=>{
+    if(q.type==="text"){pas=document.querySelector(`#quiz .passage[data-ti="${i}"]`);return}
+    const m=/^Chỗ trống \((\d+)\)$/.exec(String(q.q||"").trim());
+    if(!pas||!m||!Array.isArray(q.options)||q.options.some(o=>String(o).replace(/<[^>]*>/g,"").length>DDMAX))return;
+    const re=new RegExp("\\("+m[1]+"\\)\\s*_{2,}");
+    if(!re.test(pas.innerHTML))return;
+    const sel=`<span class="ddw"><span class="ddn">(${m[1]})</span><select class="dd" data-i="${i}" aria-label="Chỗ trống ${m[1]}"><option value="">— chọn —</option>${q.options.map((o,j)=>`<option value="${j}">${L[j]}. ${String(o).replace(/<[^>]*>/g,"")}</option>`).join("")}</select></span>`;
+    pas.innerHTML=pas.innerHTML.replace(re,sel);
+    const card=document.querySelector(`#quiz .q[data-i="${i}"]`);if(card)card.classList.add("linked");made++;
+  });
+  if(made)document.querySelectorAll("#quiz .passage").forEach(p=>{if(p.querySelector(".dd")&&!p.querySelector(".ddnote"))p.insertAdjacentHTML("beforeend",`<p class="ddnote">Chọn đáp án ở các ô trong đoạn văn. Nộp bài xong, phần giải thích từng câu hiện bên dưới.</p>`)});
+}
+function clozeMark(){
+  const st=sets(cur.u,cur.k)[cur.s];if(!st)return;
+  document.querySelectorAll("#quiz select.dd").forEach(d=>{const q=st.items[+d.dataset.i];if(!q)return;
+    const ok=d.value!==""&&+d.value===q.answer;d.disabled=true;d.classList.add(ok?"ok":"no");
+    if(!ok)d.insertAdjacentHTML("afterend",`<span class="ddfix">→ ${L[q.answer]}. ${String(q.options[q.answer]).replace(/<[^>]*>/g,"")}</span>`)});
 }
 function qHTML(q,i,pre){
   const num=q.n||i+1;
@@ -879,7 +911,7 @@ document.addEventListener("click",e=>{
   if(t.dataset.k){cur.k=t.dataset.k;cur.s=0;renderTabs();renderSkill();return}
   if(t.dataset.s!=null){cur.s=+t.dataset.s;renderSkill();return}
   if(t.classList.contains("opt")&&!t.disabled){t.closest(".opts").querySelectorAll(".opt").forEach(b=>b.classList.remove("sel"));t.classList.add("sel");countDone();return}
-  if(t.id==="submit"){submit();return}
+  if(t.id==="submit"){submit();clozeMark();return}
   if(t.id==="redo"){renderSkill();$("pbody").scrollIntoView({block:"start"});return}
   if(t.dataset.f!=null){nbFilter=+t.dataset.f;renderNB();return}
   if(t.dataset.retry){const w=S.wrong.find(x=>x.id===t.dataset.retry);if(!w)return;const el=t.parentElement.querySelector(".q");const q=getQ(w);const r=check(q,el);showExp(q,el,r);t.disabled=true;
@@ -887,6 +919,11 @@ document.addEventListener("click",e=>{
   if(t.dataset.acc){ACC=t.dataset.acc;try{localStorage.setItem("e11-accent",ACC)}catch(e){}document.querySelectorAll(".acc button").forEach(b=>b.classList.toggle("on",b.dataset.acc===ACC));showVoice();return}
   if(t.dataset.say!=null){speakWord(t.dataset.say,!!t.dataset.slow,t)}
   if(t.dataset.sent!=null){speakSent(t.dataset.sent,t)}
+});
+document.addEventListener("change",e=>{
+  const d=e.target.closest&&e.target.closest("select.dd");if(!d)return;
+  const card=document.querySelector(`#quiz .q[data-i="${d.dataset.i}"]`);if(!card)return;
+  card.querySelectorAll(".opt").forEach(b=>b.classList.toggle("sel",d.value!==""&&b.dataset.j===d.value));countDone();
 });
 document.addEventListener("input",e=>{
   if(e.target.id==="vsearch"){const v=e.target.value.trim().toLowerCase();document.querySelectorAll("#vgrid .vc").forEach(c=>c.style.display=!v||c.dataset.f.includes(v)?"":"none")}
