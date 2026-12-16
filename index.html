@@ -59,7 +59,7 @@ nav{display:flex;align-items:center;justify-content:space-between;gap:12px;paddi
   <div class="wrap">
     <nav>
       <a class="logo" href="#top"><span>ENGLISH</span><b>11</b></a>
-      <div class="links"><a href="#units">Các Unit</a><a href="#notebook">Sổ câu sai</a><a href="#awards">Kho báu</a></div>
+      <div class="links"><a href="#units">Các Unit</a><a href="#hk1">Ôn thi HK1</a><a href="#notebook">Sổ câu sai</a><a href="#awards">Kho báu</a></div>
     </nav>
     <div class="hgrid">
       <span class="tag">#GlobalSuccess</span>
@@ -96,6 +96,43 @@ nav{display:flex;align-items:center;justify-content:space-between;gap:12px;paddi
   <h2>Chọn Unit để bắt đầu</h2>
   <p class="sub">Mỗi Unit có các mục Vocabulary, Grammar, Reading, Listening, Writing, Practice và Test. Làm bài xong sẽ được chấm và giải thích ngay.</p>
   <div class="ugrid" id="ugrid"></div>
+</section>
+
+<style>
+.hk1{background:var(--deep);color:#fff;border-radius:32px;padding:clamp(20px,4vw,36px);position:relative;overflow:hidden;background-image:radial-gradient(ellipse at 100% 0%,rgba(198,244,50,.22),transparent 55%)}
+.hk1 .kick{display:inline-block;background:var(--lime);color:#0c1440;border-radius:999px;padding:4px 14px;font-weight:800;font-size:14px}
+.hk1 h2{font-size:clamp(30px,5vw,48px);letter-spacing:-.03em;margin-top:12px}
+.hk1 .sub{color:#dfe5ff}
+.hk1 .hkbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:-8px 0 20px;font-size:14px;color:#dfe5ff}
+.hk1 .hkbar .bar{flex:1;min-width:160px;max-width:420px;background:rgba(255,255,255,.16)}
+.hkgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.hkt{display:flex;flex-direction:column;gap:6px;text-align:left;border:1.5px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;border-radius:22px;padding:16px 18px;min-height:44px;transition:transform .15s,background .15s}
+.hkt:hover{transform:translateY(-3px);background:rgba(255,255,255,.14)}
+.hkt .no{align-self:flex-start;font-size:12.5px;font-weight:800;border-radius:999px;padding:3px 10px;background:var(--lime);color:#0c1440}
+.hkt b{font-size:19px;line-height:1.2}
+.hkt small{color:#c9d2ff;font-size:13.5px;line-height:1.4}
+.hkt .meta{color:var(--lime);font-weight:700}
+.hk-box{background:var(--soft);border-radius:16px;padding:12px 16px;margin:12px 0}
+.hk-tip{background:color-mix(in srgb,var(--lime) 22%,var(--card));border:1.5px solid var(--lime);border-radius:16px;padding:12px 16px;margin:12px 0}
+.hk-box ul,.hk-tip ul,.hk-box ol{margin:6px 0 0;padding-left:20px}
+.hk-sample{background:var(--soft);border-radius:16px;padding:14px 16px;margin:10px 0;border-left:5px solid var(--blue)}
+.hk-sample p{margin:0 0 8px}.hk-sample .lk{color:var(--blue)}
+.hk-n{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:7px;background:var(--lime);color:#0c1440;font-weight:800;font-size:12.5px;margin-right:4px;vertical-align:1px}
+.hk-prompt{border-top:1px solid var(--soft);padding:18px 0}
+.hk-ph{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px}.hk-ph .hk-n{flex:none;margin-top:2px}
+.hk-prompt details{margin:8px 0}
+.hk-prompt summary{cursor:pointer;font-weight:700;color:var(--blue);min-height:40px;display:flex;align-items:center}
+.hk-prompt textarea{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:14px;border:2px solid var(--soft);background:var(--bg);color:inherit;resize:vertical}
+.wcn{font-size:13.5px;color:var(--mute);margin-top:4px}.wcn.ok span{color:var(--ok);font-weight:800}.wcn.bad span{color:var(--bad);font-weight:800}
+</style>
+<section class="sec wrap" id="hk1">
+  <div class="hk1">
+    <span class="kick">Ôn tập kiểm tra cuối HK1</span>
+    <h2>Đề cương ôn thi cuối kì I</h2>
+    <p class="sub">Ôn theo thứ tự: đọc <b>Lí thuyết</b> → làm <b>Bài 1 đến Bài 5</b> theo từng chuyên đề → luyện <b>Viết đoạn văn</b>. Làm xong được chấm ngay, có đáp án và giải thích từng câu.</p>
+    <div class="hkbar"><div class="bar"><i id="hkpbar"></i></div><span id="hkpinfo">Đang tải…</span></div>
+    <div class="hkgrid" id="hkgrid"></div>
+  </div>
 </section>
 
 <style>
@@ -210,7 +247,7 @@ u{text-decoration-thickness:2px;text-underline-offset:3px}
 </style>
 <div class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="ptitle">
   <div class="phead"><div class="wrap">
-    <a class="pill" href="#units">← Về danh sách Unit</a>
+    <a class="pill" id="pback" href="#units">← Về danh sách Unit</a>
     <h2 id="ptitle"></h2>
   </div></div>
   <div class="wrap">
@@ -444,7 +481,7 @@ footer{background:var(--deep);color:#c9d2ff;padding:26px 0;font-size:14px}
 <script>
 {
 /* Nội dung mỗi Unit nằm trong data/uX.json. Thêm Unit mới: thêm file và khai báo ở SOURCES. */
-const SOURCES={1:"data/u1.json",2:"data/u2.json",3:"data/u3.json",4:"data/u4.json",5:"data/u5.json"};
+const SOURCES={1:"data/u1.json",2:"data/u2.json",3:"data/u3.json",4:"data/u4.json",5:"data/u5.json",hk1:"data/hk1.json"};
 const UNITS=[
  {n:1,t:"A long and healthy life"},
  {n:2,t:"The Generation Gap"},
@@ -453,7 +490,12 @@ const UNITS=[
  {n:5,t:"Global Warming"}];
 const PDFS={"1": ["grammar", "practice", "reading", "test", "vocab", "writing"], "2": ["grammar", "practice", "test", "vocab"], "3": ["grammar", "practice", "test", "vocab"], "4": ["grammar", "practice", "test", "vocab"], "5": ["grammar", "practice", "test", "vocab"]};
 const SK=[["vocab","Vocabulary"],["grammar","Grammar"],["reading","Reading"],["listening","Listening"],["writing","Writing"],["practice","Practice"],["test","Test"]];
-const DATA={1:{},2:{},3:{},4:{},5:{}};
+const DATA={1:{},2:{},3:{},4:{},5:{},hk1:{}};
+/* Ôn tập kiểm tra cuối HK1 (data/hk1.json): dùng chung khung làm bài với các Unit, mục riêng ở HK1 */
+const HK1=[["theory","Lí thuyết","5 chuyên đề ngữ pháp trọng tâm, có mẹo và bẫy hay gặp"],["b1","Bài 1 · QKĐ ↔ HTHT","12 câu viết lại câu"],["b2","Bài 2 · Must / have to","Điền từ và viết lại câu"],["b3","Bài 3 · Stative verbs","16 câu trắc nghiệm"],["b4","Bài 4 · Gerunds","Chia động từ và viết lại câu"],["b5","Bài 5 · Participle clauses","36 câu: viết lại, chia động từ, trắc nghiệm"],["para","Viết đoạn văn","Khung, từ nối, bài mẫu, tiêu chí chấm, 4 đề luyện"]];
+const isHK=u=>u==="hk1";
+const tabsOf=u=>isHK(u)?HK1:SK;
+const uLabel=u=>isHK(u)?"Ôn HK1":"Unit "+u;
 const LOADING={};
 
 const KEY="e11-progress";
@@ -465,7 +507,7 @@ const today=()=>dkey(new Date());
 const $=id=>document.getElementById(id);
 const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const L="ABCD";
-const skName=k=>SK.find(s=>s[0]===k)[1];
+const skName=k=>(SK.find(s=>s[0]===k)||HK1.find(s=>s[0]===k)||[k,k])[1];
 
 function streak(){
   const set=new Set(S.days);let n=0;const d=new Date();
@@ -487,22 +529,25 @@ function renderUnits(){
 }
 
 function load(u){
-  if(!SOURCES[u]||DATA[u].vocab||LOADING[u])return LOADING[u]||Promise.resolve();
-  LOADING[u]=fetch(SOURCES[u]).then(r=>r.json()).then(j=>{DATA[u]=j;refresh();if(cur.u===u&&$("panel").classList.contains("on")){renderTabs();renderSkill()}}).catch(()=>{LOADING[u]=null});
+  if(!SOURCES[u]||DATA[u]._ok||LOADING[u])return LOADING[u]||Promise.resolve();
+  LOADING[u]=fetch(SOURCES[u]).then(r=>r.json()).then(j=>{j._ok=true;DATA[u]=j;refresh();if(cur.u===u&&$("panel").classList.contains("on")){renderTabs();renderSkill()}}).catch(()=>{LOADING[u]=null});
   return LOADING[u];
 }
 
 let cur={u:1,k:"vocab",s:0};
 let timer=null,t0=0;
-function openUnit(u){
-  cur.u=u;cur.s=0;const U=UNITS[u-1];
-  $("ptitle").textContent=`Unit ${u}: ${U.t}`;
+function openUnit(u,k){
+  cur.u=u;cur.s=0;
+  if(k&&tabsOf(u).some(t=>t[0]===k))cur.k=k;else if(!tabsOf(u).some(t=>t[0]===cur.k))cur.k=tabsOf(u)[0][0];
+  const pb=$("pback");
+  if(isHK(u)){$("ptitle").textContent="Ôn tập kiểm tra cuối học kì I";pb.href="#hk1";pb.textContent="← Về mục Ôn thi HK1"}
+  else{const U=UNITS[u-1];$("ptitle").textContent=`Unit ${u}: ${U.t}`;pb.href="#units";pb.textContent="← Về danh sách Unit"}
   $("panel").classList.add("on");document.body.style.overflow="hidden";
   renderTabs();renderSkill();$("panel").scrollTop=0;load(u);
 }
 function closeUnit(){$("panel").classList.remove("on");document.body.style.overflow="";clearInterval(timer)}
 function renderTabs(){
-  $("tabs").innerHTML=SK.map(([k,n])=>`<button role="tab" data-k="${k}" aria-selected="${k===cur.k}">${n}${skillDone(cur.u,k)?'<span class="ck">✓</span>':""}</button>`).join("");
+  $("tabs").innerHTML=tabsOf(cur.u).map(([k,n])=>`<button role="tab" data-k="${k}" aria-selected="${k===cur.k}">${n}${skillDone(cur.u,k)?'<span class="ck">✓</span>':""}</button>`).join("");
 }
 
 function dictQ(w){
@@ -525,7 +570,7 @@ function renderSkill(){
   clearInterval(timer);
   const {u,k}=cur;const ss=sets(u,k);
   if(!ss.length){
-    const wait=SOURCES[u]&&!DATA[u].vocab;
+    const wait=SOURCES[u]&&!DATA[u]._ok;
     $("pbody").innerHTML=wait?`<div class="box loading">Đang tải tài liệu…</div>`:`<div class="box empty"><svg width="70" height="70" viewBox="0 0 70 70"><circle cx="35" cy="35" r="33" fill="#c6f432"/><path d="M22 40c4-14 12-16 11-7s9 6 11-6" stroke="#142db8" stroke-width="5" fill="none" stroke-linecap="round"/></svg><b>${skName(k)} · Đang cập nhật</b><p>Cô sẽ sớm đưa tài liệu của mục này lên. Trong lúc chờ, em có thể ôn lại các câu trong Sổ tay câu sai nhé.</p></div>`;return}
   if(cur.s>=ss.length)cur.s=0;
   const st=ss[cur.s];
@@ -541,7 +586,9 @@ function renderSkill(){
     <div class="sbar"><span class="grow"><b id="cnt">0</b>/${nq} câu đã làm · <span id="clock">00:00</span></span><button class="pill" id="redo">Làm lại</button><button class="pill limebtn" id="submit">Nộp bài</button></div>`;
     t0=Date.now();timer=setInterval(()=>{const e=Math.floor((Date.now()-t0)/1000);const c=$("clock");if(c)c.textContent=String(Math.floor(e/60)).padStart(2,"0")+":"+String(e%60).padStart(2,"0")},1000);
   }
+  if(st.pdf)h=`<div class="pdfrow"><a class="pdfbtn" href="${new URL(st.pdf,location.href).href}" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>${esc(st.pdfLabel||"Tải PDF (in ra giấy)")}</a></div>`+h;
   $("pbody").innerHTML=h;
+  document.querySelectorAll("#pbody textarea.wc").forEach(ta=>{try{ta.value=localStorage.getItem("e11-draft-"+ta.dataset.draft)||""}catch(e){}wcCount(ta)});
   if(isQuiz(st))clozeDD(st);
 }
 /* Điền từ trong đoạn văn: chỗ trống "(n) ____" có câu "Chỗ trống (n)" với phương án ngắn
@@ -637,7 +684,7 @@ function submit(){
   document.querySelectorAll(".sets button").forEach(b=>{if(+b.dataset.s===s&&!b.querySelector(".ck"))b.insertAdjacentHTML("beforeend",`<span class="ck">✓ ${p}%</span>`)});
   const msg=p===100?"Xuất sắc! Em làm đúng hết.":p>=80?"Rất tốt! Xem lại vài câu sai nhé.":p>=50?"Khá ổn, cố thêm chút nữa!":"Đừng nản, đọc kĩ giải thích rồi làm lại nhé!";
   const sNow=starsOf(p),sBest=qs_.after;
-  $("resbox").innerHTML=`<div class="res"><b>${c}/${n}</b><div><strong>${msg}</strong> <span class="stars" aria-label="${sNow} sao">${"★".repeat(sNow)}${"☆".repeat(3-sNow)}</span><br>Thời gian: ${$("clock").textContent} · +${gain} XP${p>=50?` · ${sBest>sNow?`Kỷ lục của bài: ${sBest} sao · `:""}Đã có chìa khóa của bài này`:" · Cần từ 50% để nhận chìa khóa"}${c<n?" · Câu sai đã được lưu vào Sổ tay.":""}</div></div>`;
+  $("resbox").innerHTML=`<div class="res"><b>${c}/${n}</b><div><strong>${msg}</strong> <span class="stars" aria-label="${sNow} sao">${"★".repeat(sNow)}${"☆".repeat(3-sNow)}</span><br>Thời gian: ${$("clock").textContent} · +${gain} XP${isHK(u)?(sBest>sNow?` · Kỷ lục của bài: ${sBest} sao`:""):p>=50?` · ${sBest>sNow?`Kỷ lục của bài: ${sBest} sao · `:""}Đã có chìa khóa của bài này`:" · Cần từ 50% để nhận chìa khóa"}${c<n?" · Câu sai đã được lưu vào Sổ tay.":""}</div></div>`;
   $("resbox").scrollIntoView({behavior:"smooth",block:"start"});
   $("submit").disabled=true;
 }
@@ -647,9 +694,9 @@ let nbFilter=0;
 const getQ=w=>{const st=sets(w.u,w.k)[w.s];return st&&st.items[w.i]};
 function renderNB(){
   const items=S.wrong.filter(getQ);
-  $("nbf").innerHTML=[0,1,2,3,4,5].map(n=>`<button data-f="${n}" class="${nbFilter===n?"on":""}">${n?"Unit "+n:"Tất cả"}</button>`).join("");
+  $("nbf").innerHTML=[0,1,2,3,4,5,"hk1"].map(n=>`<button data-f="${n}" class="${nbFilter===n?"on":""}">${n?uLabel(n):"Tất cả"}</button>`).join("");
   const list=items.filter(w=>!nbFilter||w.u===nbFilter).slice().reverse();
-  $("nblist").innerHTML=list.length?list.map(w=>{const q=getQ(w);const st=sets(w.u,w.k)[w.s];return `<div class="mi"><small>Unit ${w.u} · ${skName(w.k)} · ${esc(st.title)} · ${esc(w.tag)}</small>${qHTML(q,w.i)}<button class="pill" style="color:var(--blue)" data-retry="${esc(w.id)}">Kiểm tra</button></div>`}).join(""):`<div class="empty" style="padding:30px 10px"><b>${S.wrong.length?"Đang tải câu sai…":"Sổ tay đang trống"}</b><p>Câu nào em làm sai sẽ hiện ở đây để em ôn lại.</p></div>`;
+  $("nblist").innerHTML=list.length?list.map(w=>{const q=getQ(w);const st=sets(w.u,w.k)[w.s];return `<div class="mi"><small>${uLabel(w.u)} · ${skName(w.k)} · ${esc(st.title)} · ${esc(w.tag)}</small>${qHTML(q,w.i)}<button class="pill" style="color:var(--blue)" data-retry="${esc(w.id)}">Kiểm tra</button></div>`}).join(""):`<div class="empty" style="padding:30px 10px"><b>${S.wrong.length?"Đang tải câu sai…":"Sổ tay đang trống"}</b><p>Câu nào em làm sai sẽ hiện ở đây để em ôn lại.</p></div>`;
   const cnt={};items.forEach(w=>cnt[w.tag]=(cnt[w.tag]||0)+1);
   const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,6);const mx=top.length?top[0][1]:1;
   $("nbtags").innerHTML=top.length?top.map(([t,n],i)=>`<div class="tagrow"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(t)}</b><span class="meta">${n} câu</span></div><div class="bar"><i style="width:${n/mx*100}%"></i></div>${i===0?`<span class="meta">Em sai nhiều nhất ở phần này. Hãy xem lại lý thuyết về <b>${esc(t)}</b> rồi làm lại các câu bên cạnh.</span>`:""}</div>`).join(""):`<p class="meta">Chưa có dữ liệu. Làm bài để xem em hay sai phần nào.</p>`;
@@ -680,7 +727,7 @@ function unitTasks(n){const out=[];if(!hasData(n))return out;SK.forEach(([k])=>q
 function unitStat(n){const t=unitTasks(n);let k=0,st=0;t.forEach(d=>{const p=S.done[d];if(p!=null&&p>=50)k++;st+=starsOf(p)});return{total:t.length,keys:k,stars:st,maxStars:t.length*3}}
 const chestState=n=>{if(S.open[n])return"opened";const u=unitStat(n);if(!u.total)return"locked";if(u.keys>=u.total)return"ready";return u.keys?"progress":"locked"};
 const unlocked=n=>!!SOURCES[n];
-const allLoaded=()=>Object.keys(SOURCES).every(n=>hasData(+n));
+const allLoaded=()=>Object.keys(SOURCES).filter(n=>!isHK(n)).every(n=>hasData(+n));
 function journey(){let k=0,t=0,s=0;ISL.forEach(i=>{const u=unitStat(i.n);k+=u.keys;t+=u.total;s+=u.stars});return{keys:k,total:t,stars:s}}
 function rankIdx(){const j=journey();if(!j.total)return S.rankMax||0;const pct=j.keys/j.total*100;let r=0;RANKS.forEach((x,i)=>{if(j.keys>0&&pct>=x[0])r=i});if(j.keys===0)r=0;return r}
 const artifactsOwned=()=>ISL.filter(i=>S.open[i.n]).length;
@@ -886,6 +933,7 @@ function toast(m){tq.push(m);if(!tbusy)nextToast()}
 function nextToast(){const m=tq.shift();if(m==null){tbusy=false;return}tbusy=true;const t=$("toast");t.innerHTML=m;t.classList.add("on");setTimeout(()=>{t.classList.remove("on");setTimeout(nextToast,350)},3200)}
 /* ----- ghi nhận khi nộp bài ----- */
 function questAfterSubmit(u,k,s,p,prev){
+  if(isHK(u)){delete S._rbv;save();evalAch().forEach((a,i)=>setTimeout(()=>toast(`Thành tựu mới: <b>${a[1]}</b>`),500+i*10));return{before:starsOf(prev),after:starsOf(Math.max(prev||0,p))}}
   const key=doneKey(u,k,s);S.lastU=u;
   if(p<50)S.low[key]=1;
   const before=starsOf(prev),after=starsOf(Math.max(prev||0,p));
@@ -913,7 +961,17 @@ function questInit(){
   addEventListener("keydown",e=>{if(e.key==="Escape"&&$("idlg").classList.contains("on"))closeIsle()});
 }
 
+function renderHK1(){
+  const g=$("hkgrid");if(!g)return;let tot=0,dn=0;
+  g.innerHTML=HK1.map(([k,n,d],i)=>{const q=quizSets("hk1",k);let a=0;q.forEach(([s,ix])=>{tot++;if(S.done[doneKey("hk1",k,ix)]!=null){a++;dn++}});
+    const meta=!DATA.hk1._ok?"":q.length?(a?`${a}/${q.length} phần đã làm`:`${q.length} phần bài tập`):`${sets("hk1",k).length} phần`;
+    return `<button class="hkt" data-hk="${k}"><span class="no">${i===0?"Phần A":i===HK1.length-1?"Phần C":"Phần B"}</span><b>${n}</b><small>${d}</small><span class="meta">${meta}${a&&a===q.length?" ✓":""}</span></button>`}).join("");
+  $("hkpbar").style.width=(tot?dn/tot*100:0)+"%";
+  $("hkpinfo").textContent=DATA.hk1._ok?`Đã làm ${dn}/${tot} phần bài tập`:"Đang tải…";
+}
+function wcCount(ta){const n=(ta.value.trim().match(/\S+/g)||[]).length;const el=ta.nextElementSibling;if(!el||!el.classList.contains("wcn"))return;el.querySelector("span").textContent=n;el.classList.toggle("ok",n>=150&&n<=180);el.classList.toggle("bad",n>200||(n>0&&n<100))}
 function refresh(){
+  renderHK1();
   const st=streak();
   $("hxp").textContent=S.xp;$("hstreak").textContent=st;$("sxp").textContent=S.xp;$("sst").textContent=st;
   $("sdone").textContent=nDone();$("sfix").textContent=S.fixed;
@@ -963,12 +1021,13 @@ function speakSent(x,btn){
 document.addEventListener("click",e=>{
   const t=e.target.closest("button");if(!t)return;
   if(t.dataset.u){location.hash="unit-"+t.dataset.u;return}
+  if(t.dataset.hk){location.hash="hk1-"+t.dataset.hk;return}
   if(t.dataset.k){cur.k=t.dataset.k;cur.s=0;renderTabs();renderSkill();return}
   if(t.dataset.s!=null){cur.s=+t.dataset.s;renderSkill();return}
   if(t.classList.contains("opt")&&!t.disabled){t.closest(".opts").querySelectorAll(".opt").forEach(b=>b.classList.remove("sel"));t.classList.add("sel");countDone();return}
   if(t.id==="submit"){submit();clozeMark();return}
   if(t.id==="redo"){renderSkill();$("pbody").scrollIntoView({block:"start"});return}
-  if(t.dataset.f!=null){nbFilter=+t.dataset.f;renderNB();return}
+  if(t.dataset.f!=null){nbFilter=isHK(t.dataset.f)?t.dataset.f:+t.dataset.f;renderNB();return}
   if(t.dataset.retry){const w=S.wrong.find(x=>x.id===t.dataset.retry);if(!w)return;const el=t.parentElement.querySelector(".q");const q=getQ(w);const r=check(q,el);showExp(q,el,r);t.disabled=true;
     if(r.ok){S.wrong=S.wrong.filter(x=>x.id!==w.id);S.fixed++;S.xp+=5;addDay();save();setTimeout(refresh,2500)}return}
   if(t.dataset.acc){ACC=t.dataset.acc;try{localStorage.setItem("e11-accent",ACC)}catch(e){}document.querySelectorAll(".acc button").forEach(b=>b.classList.toggle("on",b.dataset.acc===ACC));showVoice();return}
@@ -1011,12 +1070,13 @@ document.addEventListener("change",e=>{
 document.addEventListener("input",e=>{
   if(e.target.id==="vsearch"){const v=e.target.value.trim().toLowerCase();document.querySelectorAll("#vgrid .vc").forEach(c=>c.style.display=!v||c.dataset.f.includes(v)?"":"none")}
   if(e.target.classList.contains("fill"))countDone();
+  if(e.target.classList.contains("wc")){wcCount(e.target);try{localStorage.setItem("e11-draft-"+e.target.dataset.draft,e.target.value)}catch(x){}}
 });
-function route(){const m=location.hash.match(/^#unit-([1-5])$/);if(m)openUnit(+m[1]);else closeUnit()}
+function route(){const m=location.hash.match(/^#unit-([1-5])$/);const h=location.hash.match(/^#hk1-(\w+)$/);if(m)openUnit(+m[1]);else if(h)openUnit("hk1",h[1]);else closeUnit()}
 addEventListener("hashchange",route);
-addEventListener("keydown",e=>{if(e.key==="Escape"&&$("panel").classList.contains("on"))location.hash="units"});
+addEventListener("keydown",e=>{if(e.key==="Escape"&&$("panel").classList.contains("on"))location.hash=isHK(cur.u)?"hk1":"units"});
 questInit();refresh();route();
-Object.keys(SOURCES).forEach(u=>load(+u));
+Object.keys(SOURCES).forEach(u=>load(isHK(u)?u:+u));
 
 }
 </script>
